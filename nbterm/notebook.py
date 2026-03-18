@@ -98,11 +98,7 @@ class Notebook(Help, Format, KeyBindings):
         if self.no_kernel:
             self.kd = None
         else:
-            try:
-                self.kd = KernelDriver(kernel_name=self.kernel_name, log=False)
-                kernel_driver.driver._output_hook_default = self.output_hook
-            except RuntimeError:
-                self.kd = None
+            pass
 
     @property
     def current_cell(self):
