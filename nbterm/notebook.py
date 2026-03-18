@@ -87,8 +87,8 @@ class Notebook(Help, Format, KeyBindings):
         self.help_mode = False
 
     def set_language(self):
-        self.kernel_name = self.json["metadata"]["kernelspec"]["name"]
-        self.language = self.json["metadata"]["kernelspec"]["language"]
+        self.kernel_name = self.json["metadata"]["kernelspec"]["language"]
+        self.language = self.json["metadata"]["kernelspec"]["name"]
         if self.language == "python":
             self.lexer = PygmentsLexer(PythonLexer)
         elif self.language == "cpp":
