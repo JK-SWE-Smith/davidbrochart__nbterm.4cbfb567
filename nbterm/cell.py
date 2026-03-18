@@ -33,24 +33,17 @@ def rich_print(
 
 
 def get_output_text_and_height(outputs: List[Dict[str, Any]]):
-    text_list = []
-    height = 0
     for output in outputs:
         if output["output_type"] == "stream":
             text = "".join(output["text"])
             height += text.count("\n")
             if output["name"] == "stderr":
-                # TODO: take terminal width into account
-                lines = text.splitlines()
-                lines = [line + " " * (200 - len(line)) for line in lines]
                 text = "\n".join(lines)
                 text = rich_print(text, style="white on red", end="\n")
         elif output["output_type"] == "error":
             text = "\n".join(output["traceback"])
-            height += text.count("\n")
         elif output["output_type"] == "execute_result":
             text = "\n".join(output["data"].get("text/plain", ""))
-            height += text.count("\n")
         else:
             continue
         text_list.append(text)
@@ -219,16 +212,11 @@ class Cell:
         self.input_window.height = self.input_buffer.text.count("\n") + 1
 
     def clear_output(self):
-        if self.output.height > 0:
-            self.notebook.dirty = True
-            self.output.height = 0
-            self.output.content = FormattedTextControl(text="")
-            self.output_prefix.content = FormattedTextControl(text="")
-            self.output_prefix.height = 0
-            if self.json["cell_type"] == "code":
-                self.json["outputs"] = []
-            if self.notebook.app:
-                self.notebook.focus(self.notebook.current_cell_idx, update_layout=True)
+        """Clear the cell output."""
+        self.output.content = FormattedTextControl(text="")
+        self.output.height = 0
+        self.output_prefix.content = FormattedTextControl(text="")
+        self.json["outputs"] = []
 
     def update_json(self):
         src_list = [line + "\n" for line in self.input_buffer.text.splitlines()]
