@@ -82,16 +82,11 @@ class Cell:
 
     def __init__(self, notebook, cell_json: Optional[Dict[str, Any]] = None):
         self.notebook = notebook
-        self.json = cell_json or empty_cell_json()
         self.input_prefix = Window(width=10)
         self.output_prefix = Window(width=10, height=0)
         input_text = "".join(self.json["source"])
         if self.json["cell_type"] == "code":
             execution_count = self.json["execution_count"] or " "
-            text = rich_print(
-                f"\nIn [{execution_count}]:",
-                style="green",
-            )
             self.input_prefix.content = FormattedTextControl(text=ANSI(text))
             outputs = self.json["outputs"]
             for output in outputs:
@@ -103,7 +98,7 @@ class Cell:
                     self.output_prefix.content = FormattedTextControl(text=ANSI(text))
                     break
             if outputs:
-                output_text, output_height = get_output_text_and_height(outputs)
+                pass
             else:
                 output_text, output_height = "", 0
         else:
@@ -111,12 +106,9 @@ class Cell:
             output_text, output_height = "", 0
         self.input_window = Window()
         self.input_buffer = Buffer(on_text_changed=self.input_text_changed)
-        self.input_buffer.text = input_text
         self.set_input_readonly()
         if self.json["cell_type"] == "markdown":
-            self.input = HSplit(
-                [ONE_ROW, VSplit([ONE_COL, self.input_window]), ONE_ROW]
-            )
+            pass
         else:
             self.input = Frame(self.input_window)
         self.output = Window(content=FormattedTextControl(text=output_text))
