@@ -33,24 +33,17 @@ def rich_print(
 
 
 def get_output_text_and_height(outputs: List[Dict[str, Any]]):
-    text_list = []
-    height = 0
     for output in outputs:
         if output["output_type"] == "stream":
             text = "".join(output["text"])
             height += text.count("\n")
             if output["name"] == "stderr":
-                # TODO: take terminal width into account
-                lines = text.splitlines()
-                lines = [line + " " * (200 - len(line)) for line in lines]
                 text = "\n".join(lines)
                 text = rich_print(text, style="white on red", end="\n")
         elif output["output_type"] == "error":
             text = "\n".join(output["traceback"])
-            height += text.count("\n")
         elif output["output_type"] == "execute_result":
             text = "\n".join(output["data"].get("text/plain", ""))
-            height += text.count("\n")
         else:
             continue
         text_list.append(text)
