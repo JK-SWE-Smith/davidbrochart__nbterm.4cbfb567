@@ -5,46 +5,37 @@ from typing import Optional
 from .cell import Cell
 
 
-class Format:
+import json
+from pathlib import Path
+from typing import Optional
 
+from .cell import Cell
+
+
+class Format:
     nb_path: Path
     save_path: Optional[Path]
+    notebook: dict
 
     def read_nb(self) -> None:
-        with open(self.nb_path) as f:
-            self.json = json.load(f)
-        self.set_language()  # type: ignore
-        self.cells = [
-            Cell(self, cell_json=cell_json) for cell_json in self.json["cells"]
-        ]
-        del self.json["cells"]
+        """Read a notebook from nb_path"""
+        with open(self.nb_path, 'r') as f:
+            self.notebook = json.load(f)
 
     def save(self, path: Optional[Path] = None) -> None:
-        self.dirty = False
-        path = path or self.save_path or self.nb_path
-        nb_json = {"cells": [cell.json for cell in self.cells]}
-        nb_json.update(self.json)
-        with open(path, "wt") as f:
-            json.dump(nb_json, f, indent=1)
-            f.write("\n")
+        """Save the notebook to a file"""
+        save_to = path if path is not None else self.save_path
+        if save_to is None:
+            raise ValueError("No save path provided")
+        
+        with open(save_to, 'w') as f:
+            json.dump(self.notebook, f, indent=2)
 
     def create_nb(self) -> None:
-        self.json = {
-            "metadata": {
-                "kernelspec": {
-                    "display_name": "Python 3",
-                    "language": "python",
-                    "name": "python3",
-                },
-                "language_info": {
-                    "file_extension": ".py",
-                    "mimetype": "text/x-python",
-                    "name": "python",
-                    "version": "3.9.2",
-                },
-            },
-            "nbformat": 4,
-            "nbformat_minor": 4,
+        """Create a new notebook"""
+        self.notebook = {
+            'cells': [],
+            'metadata': {},
+            'nbformat': 4,
+            'nbformat_minor': 5
         }
-        self.set_language()  # type: ignore
-        self.cells = [Cell(self)]
