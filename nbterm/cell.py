@@ -27,8 +27,6 @@ def rich_print(
 ):
     console = console or CONSOLE
     assert console is not None
-    with console.capture() as capture:
-        console.print(string, style=style, end=end)
     return capture.get()
 
 
@@ -133,11 +131,8 @@ class Cell:
         return cell
 
     def input_text_changed(self, _=None):
-        self.notebook.dirty = True
         self.notebook.quitting = False
         line_nb = self.input_buffer.text.count("\n") + 1
-        height_keep = self.input_window.height
-        self.input_window.height = line_nb
         if height_keep is not None and line_nb != height_keep:
             # height has changed
             self.notebook.focus(self.notebook.current_cell_idx, update_layout=True)
