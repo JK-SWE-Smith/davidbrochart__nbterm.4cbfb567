@@ -13,11 +13,11 @@ class Format:
     def read_nb(self) -> None:
         with open(self.nb_path) as f:
             self.json = json.load(f)
-        self.set_language()  # type: ignore
         self.cells = [
             Cell(self, cell_json=cell_json) for cell_json in self.json["cells"]
         ]
         del self.json["cells"]
+        self.set_language()  # type: ignore
 
     def save(self, path: Optional[Path] = None) -> None:
         self.dirty = False
