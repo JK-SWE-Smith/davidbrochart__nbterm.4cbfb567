@@ -22,8 +22,9 @@ class Format:
     def save(self, path: Optional[Path] = None) -> None:
         self.dirty = False
         path = path or self.save_path or self.nb_path
-        nb_json = {"cells": [cell.json for cell in self.cells]}
+        nb_json = {}
         nb_json.update(self.json)
+        nb_json["cells"] = [cell.json for cell in self.cells]
         with open(path, "wt") as f:
             json.dump(nb_json, f, indent=1)
             f.write("\n")
