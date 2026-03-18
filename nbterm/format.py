@@ -19,14 +19,17 @@ class Format:
         ]
         del self.json["cells"]
 
-    def save(self, path: Optional[Path] = None) -> None:
-        self.dirty = False
-        path = path or self.save_path or self.nb_path
-        nb_json = {"cells": [cell.json for cell in self.cells]}
-        nb_json.update(self.json)
-        with open(path, "wt") as f:
-            json.dump(nb_json, f, indent=1)
-            f.write("\n")
+    def save(self, path: Optional[Path]=None) -> None:
+        if path is None:
+            path = self.save_path
+        if path is None:
+            path = self.nb_path
+    
+        # Convert cells back to JSON format
+        self.json["cells"] = [cell.to_json() for cell in self.cells]
+    
+        with open(path, 'w') as f:
+            json.dump(self.json, f, indent=1)
 
     def create_nb(self) -> None:
         self.json = {
