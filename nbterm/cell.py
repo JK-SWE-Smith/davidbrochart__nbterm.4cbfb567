@@ -188,15 +188,6 @@ class Cell:
             self.notebook.focus(self.notebook.current_cell_idx, update_layout=True)
 
     def set_input_readonly(self):
-        if self.json["cell_type"] == "markdown":
-            text = self.input_buffer.text or "Type *Markdown*"
-            md = Markdown(text)
-            text = rich_print(md)[:-1]  # remove trailing "\n"
-        elif self.json["cell_type"] == "code":
-            code = Syntax(self.input_buffer.text, self.notebook.language)
-            text = rich_print(code)[:-1]  # remove trailing "\n"
-        elif self.json["cell_type"] == "raw":
-            text = self.input_buffer.text or " "
         line_nb = text.count("\n") + 1
         self.input_window.content = FormattedTextControl(text=ANSI(text))
         height_keep = self.input_window.height
