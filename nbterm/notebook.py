@@ -96,13 +96,13 @@ class Notebook(Help, Format, KeyBindings):
         else:
             self.lexer = None
         if self.no_kernel:
-            self.kd = None
-        else:
             try:
                 self.kd = KernelDriver(kernel_name=self.kernel_name, log=False)
                 kernel_driver.driver._output_hook_default = self.output_hook
             except RuntimeError:
                 self.kd = None
+        else:
+            self.kd = None
 
     @property
     def current_cell(self):
