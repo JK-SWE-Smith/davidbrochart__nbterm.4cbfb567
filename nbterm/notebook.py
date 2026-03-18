@@ -204,7 +204,6 @@ class Notebook(Help, Format, KeyBindings):
                 if self.update_visible_cells(idx, no_change) or update_layout:
                     self.update_layout()
                 self.app.layout.focus(self.cells[idx].input_window)
-            self.current_cell_idx = idx
 
     def update_visible_cells(self, idx: int, no_change: bool) -> bool:
         self.app = cast(Application, self.app)
