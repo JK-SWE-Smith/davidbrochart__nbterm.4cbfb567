@@ -186,7 +186,7 @@ class Notebook(Help, Format, KeyBindings):
         root_container = HSplit([self.top_bar, nb_window, self.bottom_bar])
         self.layout = Layout(root_container)
 
-    def focus(self, idx: int, update_layout: bool = False, no_change: bool = False):
+    def focus(self, idx: int, update_layout: bool=False, no_change: bool=False):
         """
         Focus on a cell.
 
@@ -199,12 +199,10 @@ class Notebook(Help, Format, KeyBindings):
         no_change : bool optional
             If True, the cells didn't change. Default is False.
         """
-        if 0 <= idx < len(self.cells):
-            if self.app:
-                if self.update_visible_cells(idx, no_change) or update_layout:
-                    self.update_layout()
-                self.app.layout.focus(self.cells[idx].input_window)
-            self.current_cell_idx = idx
+        self.current_cell_idx = idx
+        layout_changed = self.update_visible_cells(idx, no_change)
+        if update_layout or layout_changed:
+            self.update_layout()
 
     def update_visible_cells(self, idx: int, no_change: bool) -> bool:
         self.app = cast(Application, self.app)
