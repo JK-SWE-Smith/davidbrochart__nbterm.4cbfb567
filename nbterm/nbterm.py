@@ -17,8 +17,8 @@ def version_callback(value: bool):
 
 def find_available_name(directory: Path, prefix: str):
     notebooks = list(directory.glob(f"{prefix}*.ipynb"))
-    notebook_path = directory / f"{prefix}.ipynb"
     i = 0
+    notebook_path = directory / f"{prefix}{i}.ipynb"
     while True:
         if notebook_path not in notebooks:
             break
