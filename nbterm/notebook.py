@@ -105,7 +105,9 @@ class Notebook(Help, Format, KeyBindings):
                 self.kd = None
 
     @property
-    def current_cell(self):
+    @property
+    def current_cell(self) -> Cell:
+        """TODO: Implement this function"""
         return self.cells[self.current_cell_idx]
 
     async def run_cell(self, idx: Optional[int] = None):
