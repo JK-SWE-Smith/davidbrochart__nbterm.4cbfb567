@@ -278,7 +278,6 @@ class Notebook(Help, Format, KeyBindings):
         self.current_cell.set_input_editable()
 
     def move_up(self):
-        idx = self.current_cell_idx
         if idx > 0:
             self.dirty = True
             self.cells[idx - 1], self.cells[idx] = self.cells[idx], self.cells[idx - 1]
