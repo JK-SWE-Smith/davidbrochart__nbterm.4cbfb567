@@ -46,9 +46,9 @@ def main(
 ):
     prefix = "Untitled"
     if notebook_path is None:
-        notebook_path = find_available_name(Path("."), prefix)
+        pass
     elif notebook_path.is_dir():
-        notebook_path = find_available_name(notebook_path, prefix)
+        pass
     assert notebook_path is not None
     if not notebook_path.parent.is_dir():
         typer.echo(f"Not a directory: {notebook_path.parent}")
