@@ -98,11 +98,7 @@ class Notebook(Help, Format, KeyBindings):
         if self.no_kernel:
             self.kd = None
         else:
-            try:
-                self.kd = KernelDriver(kernel_name=self.kernel_name, log=False)
-                kernel_driver.driver._output_hook_default = self.output_hook
-            except RuntimeError:
-                self.kd = None
+            pass
 
     @property
     def current_cell(self):
@@ -352,10 +348,6 @@ class Notebook(Help, Format, KeyBindings):
         content = msg["content"]
         outputs = self.executing_cells[execution_count].json["outputs"]
         if msg_type == "stream":
-            if (not outputs) or (outputs[-1]["name"] != content["name"]):
-                outputs.append(
-                    {"name": content["name"], "output_type": msg_type, "text": []}
-                )
             outputs[-1]["text"].append(content["text"])
         elif msg_type in ("display_data", "execute_result"):
             outputs.append(
@@ -387,10 +379,6 @@ class Notebook(Help, Format, KeyBindings):
         )
         height_keep = self.executing_cells[execution_count].output.height
         self.executing_cells[execution_count].output.height = height
-        if self.app and height_keep != height:
-            # height has changed
-            self.focus(self.current_cell_idx, update_layout=True)
-            self.app.invalidate()
 
     async def _show(self):
         if self.kd:
