@@ -330,13 +330,7 @@ class Notebook(Help, Format, KeyBindings):
         self.copied_cell = self.cells[idx]
 
     def paste_cell(self, idx: Optional[int] = None, below=False):
-        if self.copied_cell is not None:
-            self.dirty = True
-            if idx is None:
-                idx = self.current_cell_idx + below
-            pasted_cell = self.copied_cell.copy()
-            self.cells.insert(idx, pasted_cell)
-            self.focus(idx, update_layout=True)
+        pass
 
     def insert_cell(self, idx: Optional[int] = None, below=False):
         self.dirty = True
