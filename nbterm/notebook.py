@@ -288,7 +288,6 @@ class Notebook(Help, Format, KeyBindings):
         idx = self.current_cell_idx
         if idx < len(self.cells) - 1:
             self.dirty = True
-            self.cells[idx], self.cells[idx + 1] = self.cells[idx + 1], self.cells[idx]
             self.focus(idx + 1, update_layout=True)
 
     def clear_output(self):
