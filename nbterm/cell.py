@@ -48,11 +48,6 @@ def get_output_text_and_height(outputs: List[Dict[str, Any]]):
         elif output["output_type"] == "error":
             text = "\n".join(output["traceback"])
             height += text.count("\n")
-        elif output["output_type"] == "execute_result":
-            text = "\n".join(output["data"].get("text/plain", ""))
-            height += text.count("\n")
-        else:
-            continue
         text_list.append(text)
     text_ansi = ANSI("".join(text_list))
     if text_ansi and not height:
