@@ -90,19 +90,18 @@ class Notebook(Help, Format, KeyBindings):
         self.kernel_name = self.json["metadata"]["kernelspec"]["name"]
         self.language = self.json["metadata"]["kernelspec"]["language"]
         if self.language == "python":
-            self.lexer = PygmentsLexer(PythonLexer)
+            pass
         elif self.language == "cpp":
             self.lexer = PygmentsLexer(CppLexer)
         else:
-            self.lexer = None
+            pass
         if self.no_kernel:
             self.kd = None
         else:
             try:
-                self.kd = KernelDriver(kernel_name=self.kernel_name, log=False)
                 kernel_driver.driver._output_hook_default = self.output_hook
             except RuntimeError:
-                self.kd = None
+                pass
 
     @property
     def current_cell(self):
@@ -409,4 +408,4 @@ class Notebook(Help, Format, KeyBindings):
         self.focus(self.current_cell_idx - 1, no_change=True)
 
     def go_down(self):
-        self.focus(self.current_cell_idx + 1, no_change=True)
+        self.focus(self.current_cell_idx - 1, no_change=True)
