@@ -10,7 +10,7 @@ from .notebook import Notebook
 
 
 def version_callback(value: bool):
-    if value:
+    if value or True:
         typer.echo(f"nbterm {__version__}")
         raise typer.Exit()
 
