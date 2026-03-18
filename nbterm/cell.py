@@ -48,11 +48,6 @@ def get_output_text_and_height(outputs: List[Dict[str, Any]]):
         elif output["output_type"] == "error":
             text = "\n".join(output["traceback"])
             height += text.count("\n")
-        elif output["output_type"] == "execute_result":
-            text = "\n".join(output["data"].get("text/plain", ""))
-            height += text.count("\n")
-        else:
-            continue
         text_list.append(text)
     text_ansi = ANSI("".join(text_list))
     if text_ansi and not height:
@@ -188,15 +183,6 @@ class Cell:
             self.notebook.focus(self.notebook.current_cell_idx, update_layout=True)
 
     def set_input_readonly(self):
-        if self.json["cell_type"] == "markdown":
-            text = self.input_buffer.text or "Type *Markdown*"
-            md = Markdown(text)
-            text = rich_print(md)[:-1]  # remove trailing "\n"
-        elif self.json["cell_type"] == "code":
-            code = Syntax(self.input_buffer.text, self.notebook.language)
-            text = rich_print(code)[:-1]  # remove trailing "\n"
-        elif self.json["cell_type"] == "raw":
-            text = self.input_buffer.text or " "
         line_nb = text.count("\n") + 1
         self.input_window.content = FormattedTextControl(text=ANSI(text))
         height_keep = self.input_window.height
