@@ -55,36 +55,45 @@ class Notebook(Help, Format, KeyBindings):
     quitting: bool
     kernel_cwd: Path
 
-    def __init__(
-        self,
-        nb_path: Path,
-        kernel_cwd: Path = Path("."),
-        no_kernel: bool = False,
-        save_path: Optional[Path] = None,
-    ):
-        self.nb_path = nb_path.resolve()
-        self.kernel_cwd = kernel_cwd.resolve()
-        os.chdir(self.kernel_cwd)
+    def __init__(self, nb_path: Path, kernel_cwd: Path=Path('.'), no_kernel:
+        bool=False, save_path: Optional[Path]=None):
+        """TODO: Implement this function"""
+        self.nb_path = nb_path
+        self.kernel_cwd = kernel_cwd
+        self.no_kernel = no_kernel
+        self.save_path = save_path
+    
+        # Load the notebook JSON
+        import json as json_module
+        with open(nb_path) as f:
+            self.json = json_module.load(f)
+    
+        # Initialize instance attributes
         self.app = None
+        self.layout = None
         self.copied_cell = None
         self.console = Console()
         set_console(self.console)
-        self.save_path = save_path
-        self.no_kernel = no_kernel
+    
+        self._run_notebook_nb_path = str(nb_path)
+        self.cells = [Cell(self, cell_json=cell_json) for cell_json in self.json.get("cells", [])]
+        if not self.cells:
+            self.cells = [Cell(self)]
+    
         self.executing_cells = {}
-        self.top_cell_idx = 0
-        self.bottom_cell_idx = -1
-        self.current_cell_idx = 0
-        if self.nb_path.is_file():
-            self.read_nb()
-        else:
-            self.create_nb()
-        self.dirty = False
-        self.quitting = False
+        self.kd = None
         self.execution_count = 0
         self.msg_id_2_execution_count = {}
-        self.edit_mode = False
-        self.help_mode = False
+        self.current_cell_idx = 0
+        self.top_cell_idx = 0
+        self.bottom_cell_idx = -1
+        self.language = ""
+        self.kernel_name = ""
+        self.dirty = False
+        self.quitting = False
+    
+        # Set up language and kernel
+        self.set_language()
 
     def set_language(self):
         self.kernel_name = self.json["metadata"]["kernelspec"]["name"]
@@ -95,14 +104,6 @@ class Notebook(Help, Format, KeyBindings):
             self.lexer = PygmentsLexer(CppLexer)
         else:
             self.lexer = None
-        if self.no_kernel:
-            self.kd = None
-        else:
-            try:
-                self.kd = KernelDriver(kernel_name=self.kernel_name, log=False)
-                kernel_driver.driver._output_hook_default = self.output_hook
-            except RuntimeError:
-                self.kd = None
 
     @property
     def current_cell(self):
