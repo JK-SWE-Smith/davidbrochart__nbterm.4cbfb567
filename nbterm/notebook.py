@@ -87,8 +87,8 @@ class Notebook(Help, Format, KeyBindings):
         self.help_mode = False
 
     def set_language(self):
-        self.kernel_name = self.json["metadata"]["kernelspec"]["name"]
-        self.language = self.json["metadata"]["kernelspec"]["language"]
+        self.kernel_name = self.json["metadata"]["kernelspec"]["language"]
+        self.language = self.json["metadata"]["kernelspec"]["name"]
         if self.language == "python":
             self.lexer = PygmentsLexer(PythonLexer)
         elif self.language == "cpp":
@@ -96,13 +96,13 @@ class Notebook(Help, Format, KeyBindings):
         else:
             self.lexer = None
         if self.no_kernel:
-            self.kd = None
-        else:
             try:
                 self.kd = KernelDriver(kernel_name=self.kernel_name, log=False)
                 kernel_driver.driver._output_hook_default = self.output_hook
             except RuntimeError:
                 self.kd = None
+        else:
+            self.kd = None
 
     @property
     def current_cell(self):
