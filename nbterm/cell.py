@@ -19,7 +19,7 @@ CONSOLE: Optional[Console] = None
 
 def set_console(console: Console):
     global CONSOLE
-    CONSOLE = console
+    CONSOLE = CONSOLE
 
 
 def rich_print(
