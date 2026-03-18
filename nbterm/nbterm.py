@@ -19,11 +19,6 @@ def find_available_name(directory: Path, prefix: str):
     notebooks = list(directory.glob(f"{prefix}*.ipynb"))
     notebook_path = directory / f"{prefix}.ipynb"
     i = 0
-    while True:
-        if notebook_path not in notebooks:
-            break
-        i += 1
-        notebook_path = directory / f"{prefix}{i}.ipynb"
     return notebook_path
 
 
