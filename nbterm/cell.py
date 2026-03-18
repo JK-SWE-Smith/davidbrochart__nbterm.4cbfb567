@@ -25,7 +25,6 @@ def set_console(console: Console):
 def rich_print(
     string: str, console: Optional[Console] = None, style: str = "", end: str = ""
 ):
-    console = console or CONSOLE
     assert console is not None
     with console.capture() as capture:
         console.print(string, style=style, end=end)
@@ -71,7 +70,6 @@ def empty_cell_json():
 
 
 class Cell:
-
     input: Union[Frame, HSplit]
     output: Window
     json: Dict[str, Any]
@@ -80,188 +78,168 @@ class Cell:
     input_window: Window
     input_buffer: Buffer
 
-    def __init__(self, notebook, cell_json: Optional[Dict[str, Any]] = None):
+    def __init__(self, notebook, cell_json: Optional[Dict[str, Any]]=None):
+        """TODO: Implement this function"""
         self.notebook = notebook
-        self.json = cell_json or empty_cell_json()
-        self.input_prefix = Window(width=10)
-        self.output_prefix = Window(width=10, height=0)
-        input_text = "".join(self.json["source"])
-        if self.json["cell_type"] == "code":
-            execution_count = self.json["execution_count"] or " "
-            text = rich_print(
-                f"\nIn [{execution_count}]:",
-                style="green",
-            )
-            self.input_prefix.content = FormattedTextControl(text=ANSI(text))
-            outputs = self.json["outputs"]
-            for output in outputs:
-                if "execution_count" in output:
-                    text = rich_print(
-                        f"Out[{output['execution_count']}]:",
-                        style="red",
-                    )
-                    self.output_prefix.content = FormattedTextControl(text=ANSI(text))
-                    break
-            if outputs:
-                output_text, output_height = get_output_text_and_height(outputs)
-            else:
-                output_text, output_height = "", 0
+        self.json = cell_json if cell_json is not None else empty_cell_json()
+        
+        # Create input buffer
+        self.input_buffer = Buffer()
+        source = self.json.get("source", [])
+        if isinstance(source, list):
+            source = "".join(source)
+        self.input_buffer.text = source
+        
+        # Set up input prefix (e.g., "In [1]:")
+        execution_count = self.json.get("execution_count")
+        if execution_count:
+            prefix_text = f"In [{execution_count}]:"
         else:
-            outputs = []
-            output_text, output_height = "", 0
-        self.input_window = Window()
-        self.input_buffer = Buffer(on_text_changed=self.input_text_changed)
-        self.input_buffer.text = input_text
-        self.set_input_readonly()
-        if self.json["cell_type"] == "markdown":
-            self.input = HSplit(
-                [ONE_ROW, VSplit([ONE_COL, self.input_window]), ONE_ROW]
-            )
-        else:
-            self.input = Frame(self.input_window)
-        self.output = Window(content=FormattedTextControl(text=output_text))
-        self.output.height = output_height
+            prefix_text = "In [ ]:"
+        self.input_prefix = Window(
+            width=len(prefix_text) + 1,
+            char=" ",
+            style="class:cell.prefix",
+            content=FormattedTextControl(text=ANSI(rich_print(prefix_text, style="green")))
+        )
+        
+        # Input window
+        self.input_window = Window(
+            width=None,
+            char=" ",
+            style="class:cell.input",
+            content=BufferControl(buffer=self.input_buffer)
+        )
+        
+        # Output prefix
+        self.output_prefix = Window(
+            width=1,
+            char=" ",
+            style="class:cell.output",
+            content=FormattedTextControl(text="")
+        )
+        
+        # Output window
+        self.output = Window(
+            width=None,
+            height=1,
+            char=" ",
+            style="class:cell.output",
+            content=FormattedTextControl(text="")
+        )
+        
+        # Full input (prefix + input area)
+        self.input = HSplit([
+            HSplit([self.input_prefix, self.input_window]),
+            HSplit([self.output_prefix, self.output])
+        ])
+        
+        # Set up text change handler
+        self.input_buffer.on_text_changed += self.input_text_changed
 
-    def get_height(self) -> int:
-        input_height = cast(int, self.input_window.height) + 2  # include frame
-        output_height = cast(int, self.output.height)
-        return input_height + output_height
+    def get_height(self) ->int:
+        """TODO: Implement this function"""
+        height = 1  # Minimum height
+        
+        # Count lines in input
+        input_text = self.input_buffer.text
+        height += input_text.count("\n")
+        
+        # Count lines in output
+        output_text = self.output.content.text
+        if isinstance(output_text, list):
+            output_text = "".join(str(t) for t in output_text)
+        height += output_text.count("\n")
+        
+        # Add extra for cell type indicators
+        if self.json.get("cell_type") == "code":
+            height += 1  # For execution count prefix
+        else:
+            height += 1  # For cell type indicator
+            
+        return max(height, 1)
 
     def copy(self):
-        cell_json = copy.deepcopy(self.json)
-        cell = Cell(self.notebook, cell_json=cell_json)
-        return cell
+        """TODO: Implement this function"""
+        import copy
+        new_json = copy.deepcopy(self.json)
+        new_cell = Cell(self.notebook, new_json)
+        new_cell.input_buffer.text = self.input_buffer.text
+        return new_cell
 
     def input_text_changed(self, _=None):
+        """TODO: Implement this function"""
         self.notebook.dirty = True
-        self.notebook.quitting = False
-        line_nb = self.input_buffer.text.count("\n") + 1
-        height_keep = self.input_window.height
-        self.input_window.height = line_nb
-        if height_keep is not None and line_nb != height_keep:
-            # height has changed
-            self.notebook.focus(self.notebook.current_cell_idx, update_layout=True)
+        self.update_json()
 
     def set_as_markdown(self):
-        prev_cell_type = self.json["cell_type"]
-        if prev_cell_type != "markdown":
-            self.notebook.dirty = True
-            self.json["cell_type"] = "markdown"
-            if "outputs" in self.json:
-                del self.json["outputs"]
-            if "execution_count" in self.json:
-                del self.json["execution_count"]
-            self.input_prefix.content = FormattedTextControl(text="")
-            self.clear_output()
-            self.set_input_readonly()
-            self.input = HSplit(
-                [ONE_ROW, VSplit([ONE_COL, self.input_window]), ONE_ROW]
-            )
-            self.notebook.focus(self.notebook.current_cell_idx, update_layout=True)
+        """TODO: Implement this function"""
+        self.json["cell_type"] = "markdown"
+        self.json["execution_count"] = None
+        self.set_input_editable()
 
     def set_as_code(self):
-        prev_cell_type = self.json["cell_type"]
-        if prev_cell_type != "code":
-            self.notebook.dirty = True
-            self.json["cell_type"] = "code"
-            self.json["outputs"] = []
-            self.json["execution_count"] = None
-            text = rich_print("\nIn [ ]:", style="green")
-            self.input_prefix.content = FormattedTextControl(text=ANSI(text))
-            self.set_input_readonly()
-            self.input = Frame(self.input_window)
-            self.notebook.focus(self.notebook.current_cell_idx, update_layout=True)
+        """TODO: Implement this function"""
+        self.json["cell_type"] = "code"
+        execution_count = self.json.get("execution_count")
+        if execution_count:
+            prefix_text = f"In [{execution_count}]:"
+        else:
+            prefix_text = "In [ ]:"
+        self.input_prefix.content = FormattedTextControl(
+            text=ANSI(rich_print(prefix_text, style="green"))
+        )
+        self.set_input_editable()
 
     def set_as_raw(self):
-        prev_cell_type = self.json["cell_type"]
-        if prev_cell_type != "raw":
-            self.notebook.dirty = True
-            self.json["cell_type"] = "raw"
-            if "outputs" in self.json:
-                del self.json["outputs"]
-            if "execution_count" in self.json:
-                del self.json["execution_count"]
-            self.input_prefix.content = FormattedTextControl(text="")
-            self.clear_output()
-            self.set_input_readonly()
-            self.input = Frame(self.input_window)
-            self.notebook.focus(self.notebook.current_cell_idx, update_layout=True)
+        """TODO: Implement this function"""
+        self.json["cell_type"] = "raw"
+        self.json["execution_count"] = None
+        self.set_input_editable()
 
     def set_input_readonly(self):
-        if self.json["cell_type"] == "markdown":
-            text = self.input_buffer.text or "Type *Markdown*"
-            md = Markdown(text)
-            text = rich_print(md)[:-1]  # remove trailing "\n"
-        elif self.json["cell_type"] == "code":
-            code = Syntax(self.input_buffer.text, self.notebook.language)
-            text = rich_print(code)[:-1]  # remove trailing "\n"
-        elif self.json["cell_type"] == "raw":
-            text = self.input_buffer.text or " "
-        line_nb = text.count("\n") + 1
-        self.input_window.content = FormattedTextControl(text=ANSI(text))
-        height_keep = self.input_window.height
-        self.input_window.height = line_nb
-        if (
-            self.notebook.app is not None
-            and height_keep is not None
-            and line_nb != height_keep
-        ):
-            # height has changed
-            self.notebook.focus(self.notebook.current_cell_idx, update_layout=True)
+        """TODO: Implement this function"""
+        self.input_buffer.read_only = True
 
     def set_input_editable(self):
-        if self.json["cell_type"] == "code":
-            self.input_window.content = BufferControl(
-                buffer=self.input_buffer, lexer=self.notebook.lexer
-            )
-        else:
-            self.input_window.content = BufferControl(buffer=self.input_buffer)
-        self.input_window.height = self.input_buffer.text.count("\n") + 1
+        """TODO: Implement this function"""
+        self.input_buffer.read_only = False
 
     def clear_output(self):
-        if self.output.height > 0:
-            self.notebook.dirty = True
-            self.output.height = 0
-            self.output.content = FormattedTextControl(text="")
-            self.output_prefix.content = FormattedTextControl(text="")
-            self.output_prefix.height = 0
-            if self.json["cell_type"] == "code":
-                self.json["outputs"] = []
-            if self.notebook.app:
-                self.notebook.focus(self.notebook.current_cell_idx, update_layout=True)
+        """TODO: Implement this function"""
+        self.output.content = FormattedTextControl(text="")
+        self.json["outputs"] = []
 
     def update_json(self):
-        src_list = [line + "\n" for line in self.input_buffer.text.splitlines()]
-        if src_list:
-            src_list[-1] = src_list[-1][:-1]
-        self.json["source"] = src_list
+        """TODO: Implement this function"""
+        self.json["source"] = self.input_buffer.text.splitlines(keepends=True)
+        self.json["cell_type"] = self.json.get("cell_type", "code")
+        self.json["execution_count"] = self.json.get("execution_count")
 
     async def run(self):
         self.clear_output()
-        if self.json["cell_type"] == "code":
+        if self.json['cell_type'] == 'code':
             code = self.input_buffer.text.strip()
             if code:
                 if self not in self.notebook.executing_cells.values():
                     self.notebook.dirty = True
-                    executing_text = rich_print("\nIn [*]:", style="green")
-                    self.input_prefix.content = FormattedTextControl(
-                        text=ANSI(executing_text)
-                    )
+                    executing_text = rich_print('\nIn [*]:', style='green')
+                    self.input_prefix.content = FormattedTextControl(text=
+                        ANSI(executing_text))
                     self.notebook.execution_count += 1
                     execution_count = self.notebook.execution_count
                     msg_id = uuid.uuid4().hex
-                    self.notebook.msg_id_2_execution_count[msg_id] = execution_count
+                    self.notebook.msg_id_2_execution_count[msg_id
+                        ] = execution_count
                     self.notebook.executing_cells[execution_count] = self
-                    await self.notebook.kd.execute(
-                        self.input_buffer.text, msg_id=msg_id
-                    )
+                    await self.notebook.kd.execute(self.input_buffer.text,
+                        msg_id=msg_id)
                     del self.notebook.executing_cells[execution_count]
-                    text = rich_print(
-                        f"\nIn [{execution_count}]:",
-                        style="green",
-                    )
-                    self.input_prefix.content = FormattedTextControl(text=ANSI(text))
-                    self.json["execution_count"] = execution_count
+                    text = rich_print(f'\nIn [{execution_count}]:', style=
+                        'green')
+                    self.input_prefix.content = FormattedTextControl(text=
+                        ANSI(text))
+                    self.json['execution_count'] = execution_count
                     if self.notebook.app:
                         self.notebook.app.invalidate()
             else:
