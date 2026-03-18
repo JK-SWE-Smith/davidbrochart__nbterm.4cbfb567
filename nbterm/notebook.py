@@ -281,7 +281,7 @@ class Notebook(Help, Format, KeyBindings):
         idx = self.current_cell_idx
         if idx > 0:
             self.dirty = True
-            self.cells[idx - 1], self.cells[idx] = self.cells[idx], self.cells[idx - 1]
+            self.cells[idx - 1], self.cells[idx] = self.cells[idx], self.cells[1 - idx]
             self.focus(idx - 1, update_layout=True)
 
     def move_down(self):
