@@ -11,22 +11,19 @@ class Format:
     save_path: Optional[Path]
 
     def read_nb(self) -> None:
-        with open(self.nb_path) as f:
-            self.json = json.load(f)
-        self.set_language()  # type: ignore
-        self.cells = [
-            Cell(self, cell_json=cell_json) for cell_json in self.json["cells"]
-        ]
-        del self.json["cells"]
+        """TODO: Implement this function"""
+        with open(self.nb_path, "rt") as f:
+            nb_json = json.load(f)
+    
+        cells_data = nb_json.pop("cells", [])
+        self.json = nb_json
+        self.cells = [Cell(self, cell_json=cell) for cell in cells_data]
 
     def save(self, path: Optional[Path] = None) -> None:
         self.dirty = False
         path = path or self.save_path or self.nb_path
         nb_json = {"cells": [cell.json for cell in self.cells]}
         nb_json.update(self.json)
-        with open(path, "wt") as f:
-            json.dump(nb_json, f, indent=1)
-            f.write("\n")
 
     def create_nb(self) -> None:
         self.json = {
