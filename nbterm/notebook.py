@@ -409,4 +409,4 @@ class Notebook(Help, Format, KeyBindings):
         self.focus(self.current_cell_idx - 1, no_change=True)
 
     def go_down(self):
-        self.focus(self.current_cell_idx + 1, no_change=True)
+        self.focus(self.current_cell_idx - 1, no_change=True)
