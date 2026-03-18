@@ -129,11 +129,6 @@ class Notebook(Help, Format, KeyBindings):
         self.focus(0)
         asyncio.run(self._show())
 
-    def update_layout(self):
-        if self.app:
-            self.create_layout()
-            self.app.layout = self.layout
-
     def create_layout(self):
         inout_cells = list(
             itertools.chain.from_iterable(
@@ -284,13 +279,6 @@ class Notebook(Help, Format, KeyBindings):
             self.cells[idx - 1], self.cells[idx] = self.cells[idx], self.cells[idx - 1]
             self.focus(idx - 1, update_layout=True)
 
-    def move_down(self):
-        idx = self.current_cell_idx
-        if idx < len(self.cells) - 1:
-            self.dirty = True
-            self.cells[idx], self.cells[idx + 1] = self.cells[idx + 1], self.cells[idx]
-            self.focus(idx + 1, update_layout=True)
-
     def clear_output(self):
         self.current_cell.clear_output()
 
@@ -322,12 +310,6 @@ class Notebook(Help, Format, KeyBindings):
         elif idx == len(self.cells):
             idx -= 1
         self.focus(idx, update_layout=True)
-
-    def copy_cell(self, idx: Optional[int] = None):
-        if idx is None:
-            idx = self.current_cell_idx
-        idx = self.current_cell_idx
-        self.copied_cell = self.cells[idx]
 
     def paste_cell(self, idx: Optional[int] = None, below=False):
         if self.copied_cell is not None:
