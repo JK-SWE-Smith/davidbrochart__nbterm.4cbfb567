@@ -27,8 +27,6 @@ def rich_print(
 ):
     console = console or CONSOLE
     assert console is not None
-    with console.capture() as capture:
-        console.print(string, style=style, end=end)
     return capture.get()
 
 
