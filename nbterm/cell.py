@@ -19,7 +19,7 @@ CONSOLE: Optional[Console] = None
 
 def set_console(console: Console):
     global CONSOLE
-    CONSOLE = console
+    CONSOLE = CONSOLE
 
 
 def rich_print(
@@ -80,47 +80,68 @@ class Cell:
     input_window: Window
     input_buffer: Buffer
 
-    def __init__(self, notebook, cell_json: Optional[Dict[str, Any]] = None):
+    def __init__(self, notebook, cell_json: Optional[Dict[str, Any]]=None):
+        """TODO: Implement this function"""
         self.notebook = notebook
-        self.json = cell_json or empty_cell_json()
-        self.input_prefix = Window(width=10)
-        self.output_prefix = Window(width=10, height=0)
-        input_text = "".join(self.json["source"])
-        if self.json["cell_type"] == "code":
-            execution_count = self.json["execution_count"] or " "
-            text = rich_print(
-                f"\nIn [{execution_count}]:",
-                style="green",
-            )
+        self.json = cell_json if cell_json is not None else empty_cell_json()
+    
+        # Create input buffer
+        self.input_buffer = Buffer(
+            accept_handler=self.notebook.on_input_accept,
+            on_text_changed=self.input_text_changed,
+        )
+    
+        # Set initial source from json
+        source = self.json.get("source", [])
+        if isinstance(source, list):
+            source = "".join(source)
+        self.input_buffer.text = source
+    
+        # Create input prefix window
+        self.input_prefix = Window(
+            width=len("In [ ]:"),
+            char=" ",
+            style="class:input-prefix",
+        )
+    
+        # Create output prefix window
+        self.output_prefix = Window(
+            char=" ",
+            style="class:output-prefix",
+        )
+    
+        # Create input window
+        self.input_window = Window(
+            width=notebook.width,
+            height=self.input_buffer.text.count("\n") + 1,
+            char=" ",
+            style="class:input-area",
+        )
+    
+        # Create output window
+        self.output = Window(
+            height=0,
+            char=" ",
+            style="class:output-area",
+        )
+    
+        # Set up input based on cell type
+        cell_type = self.json.get("cell_type", "code")
+        if cell_type == "code":
+            text = rich_print("\nIn [ ]:", style="green")
             self.input_prefix.content = FormattedTextControl(text=ANSI(text))
-            outputs = self.json["outputs"]
-            for output in outputs:
-                if "execution_count" in output:
-                    text = rich_print(
-                        f"Out[{output['execution_count']}]:",
-                        style="red",
-                    )
-                    self.output_prefix.content = FormattedTextControl(text=ANSI(text))
-                    break
-            if outputs:
-                output_text, output_height = get_output_text_and_height(outputs)
-            else:
-                output_text, output_height = "", 0
-        else:
-            outputs = []
-            output_text, output_height = "", 0
-        self.input_window = Window()
-        self.input_buffer = Buffer(on_text_changed=self.input_text_changed)
-        self.input_buffer.text = input_text
-        self.set_input_readonly()
-        if self.json["cell_type"] == "markdown":
+            self.input = Frame(self.input_window)
+        elif cell_type == "markdown":
+            self.input_prefix.content = FormattedTextControl(text="")
             self.input = HSplit(
                 [ONE_ROW, VSplit([ONE_COL, self.input_window]), ONE_ROW]
             )
-        else:
+        elif cell_type == "raw":
+            self.input_prefix.content = FormattedTextControl(text="")
             self.input = Frame(self.input_window)
-        self.output = Window(content=FormattedTextControl(text=output_text))
-        self.output.height = output_height
+    
+        # Set input as editable initially
+        self.set_input_editable()
 
     def get_height(self) -> int:
         input_height = cast(int, self.input_window.height) + 2  # include frame
