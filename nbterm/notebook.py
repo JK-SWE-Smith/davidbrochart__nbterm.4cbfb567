@@ -346,51 +346,54 @@ class Notebook(Help, Format, KeyBindings):
         self.focus(idx, update_layout=True)
 
     def output_hook(self, msg: Dict[str, Any]):
-        msg_id = msg["parent_header"]["msg_id"]
-        execution_count = self.msg_id_2_execution_count[msg_id]
-        msg_type = msg["header"]["msg_type"]
-        content = msg["content"]
-        outputs = self.executing_cells[execution_count].json["outputs"]
-        if msg_type == "stream":
-            if (not outputs) or (outputs[-1]["name"] != content["name"]):
-                outputs.append(
-                    {"name": content["name"], "output_type": msg_type, "text": []}
-                )
-            outputs[-1]["text"].append(content["text"])
-        elif msg_type in ("display_data", "execute_result"):
-            outputs.append(
-                {
-                    "data": {"text/plain": [content["data"].get("text/plain", "")]},
-                    "execution_count": execution_count,
-                    "metadata": {},
-                    "output_type": msg_type,
-                }
-            )
-            text = rich_print(f"Out[{execution_count}]:", style="red", end="")
-            self.executing_cells[
-                execution_count
-            ].output_prefix.content = FormattedTextControl(text=ANSI(text))
-        elif msg_type == "error":
-            outputs.append(
-                {
-                    "ename": content["ename"],
-                    "evalue": content["evalue"],
-                    "output_type": "error",
-                    "traceback": content["traceback"],
-                }
-            )
-        else:
+        """Handle kernel output messages and update the corresponding cell's output."""
+        content = msg.get("content", {})
+        msg_type = msg.get("msg_type", "")
+    
+        # Get execution count from the message
+        execution_count = content.get("execution_count")
+        if execution_count is None:
             return
-        text, height = get_output_text_and_height(outputs)
-        self.executing_cells[execution_count].output.content = FormattedTextControl(
-            text=text
-        )
-        height_keep = self.executing_cells[execution_count].output.height
-        self.executing_cells[execution_count].output.height = height
-        if self.app and height_keep != height:
-            # height has changed
-            self.focus(self.current_cell_idx, update_layout=True)
-            self.app.invalidate()
+    
+        # Find the cell corresponding to this execution count
+        cell = self.executing_cells.get(execution_count)
+        if cell is None:
+            return
+    
+        # Handle different message types
+        if msg_type == "execute_result":
+            # Handle execution result
+            data = content.get("data", {})
+            if "text/plain" in data:
+                text = data["text/plain"]
+                cell.output.text = text
+                cell.output.text += "\n"
+    
+        elif msg_type == "stream":
+            # Handle stdout/stderr
+            stream_name = content.get("name", "stdout")
+            text = content.get("text", "")
+            if hasattr(cell.output, "text") and cell.output.text:
+                cell.output.text += text
+            else:
+                cell.output.text = text
+    
+        elif msg_type == "display_data":
+            # Handle display data (images, etc.)
+            data = content.get("data", {})
+            if "text/plain" in data:
+                text = data["text/plain"]
+                cell.output.text = text
+    
+        elif msg_type == "error":
+            # Handle errors
+            ename = content.get("ename", "Error")
+            evalue = content.get("evalue", "")
+            traceback = content.get("traceback", [])
+            error_text = f"{ename}: {evalue}"
+            if traceback:
+                error_text += "\n" + "\n".join(traceback)
+            cell.output.text = error_text
 
     async def _show(self):
         if self.kd:
