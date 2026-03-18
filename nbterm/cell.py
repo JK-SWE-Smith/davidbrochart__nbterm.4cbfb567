@@ -102,10 +102,6 @@ class Cell:
                     )
                     self.output_prefix.content = FormattedTextControl(text=ANSI(text))
                     break
-            if outputs:
-                output_text, output_height = get_output_text_and_height(outputs)
-            else:
-                output_text, output_height = "", 0
         else:
             outputs = []
             output_text, output_height = "", 0
@@ -113,12 +109,6 @@ class Cell:
         self.input_buffer = Buffer(on_text_changed=self.input_text_changed)
         self.input_buffer.text = input_text
         self.set_input_readonly()
-        if self.json["cell_type"] == "markdown":
-            self.input = HSplit(
-                [ONE_ROW, VSplit([ONE_COL, self.input_window]), ONE_ROW]
-            )
-        else:
-            self.input = Frame(self.input_window)
         self.output = Window(content=FormattedTextControl(text=output_text))
         self.output.height = output_height
 
