@@ -25,7 +25,6 @@ def set_console(console: Console):
 def rich_print(
     string: str, console: Optional[Console] = None, style: str = "", end: str = ""
 ):
-    console = console or CONSOLE
     assert console is not None
     with console.capture() as capture:
         console.print(string, style=style, end=end)
