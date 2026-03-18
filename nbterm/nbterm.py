@@ -16,15 +16,29 @@ def version_callback(value: bool):
 
 
 def find_available_name(directory: Path, prefix: str):
-    notebooks = list(directory.glob(f"{prefix}*.ipynb"))
-    notebook_path = directory / f"{prefix}.ipynb"
-    i = 0
+    """Find an available filename in the given directory with the given prefix."""
+    # Add .ipynb extension if not present
+    if not prefix.endswith('.ipynb'):
+        filename = prefix + ".ipynb"
+    else:
+        filename = prefix
+    
+    notebook_path = directory / filename
+    
+    if not notebook_path.exists():
+        return notebook_path
+    
+    # If it exists, try prefix-1, prefix-2, etc.
+    counter = 1
     while True:
-        if notebook_path not in notebooks:
-            break
-        i += 1
-        notebook_path = directory / f"{prefix}{i}.ipynb"
-    return notebook_path
+        if prefix.endswith('.ipynb'):
+            new_filename = prefix.replace('.ipynb', f'-{counter}.ipynb')
+        else:
+            new_filename = f"{prefix}-{counter}.ipynb"
+        new_path = directory / new_filename
+        if not new_path.exists():
+            return new_path
+        counter += 1
 
 
 def main(
@@ -46,9 +60,9 @@ def main(
 ):
     prefix = "Untitled"
     if notebook_path is None:
-        notebook_path = find_available_name(Path("."), prefix)
+        pass
     elif notebook_path.is_dir():
-        notebook_path = find_available_name(notebook_path, prefix)
+        pass
     assert notebook_path is not None
     if not notebook_path.parent.is_dir():
         typer.echo(f"Not a directory: {notebook_path.parent}")
